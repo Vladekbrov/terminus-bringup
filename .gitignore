@@ -7,3 +7,6 @@ __pycache__/
 *.py[cod]
 tools/**/build/
 tools/model_building/inspect_desc_extended
+
+dist_ipa/
+

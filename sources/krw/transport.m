@@ -1550,6 +1550,11 @@ int krw_ane_compile_seed(const char *outDirPath) {
         NSArray<NSString *> *targets =
             @[@"h15g", @"h15", @"h16g", @"h16", @"h18", @"h14g", @"h13"];
         NSString *inDir = [seedPath stringByDeletingLastPathComponent];
+        if (![inDir hasSuffix:@"/"]) inDir = [inDir stringByAppendingString:@"/"];
+        NSString *outDirPrefix = outDir;
+        if (![outDirPrefix hasSuffix:@"/"]) {
+            outDirPrefix = [outDirPrefix stringByAppendingString:@"/"];
+        }
         for (NSString *target in targets) {
             NSString *outName = [NSString stringWithFormat:@"seed-%@.hwx", target];
             NSString *outPath = [outDir stringByAppendingPathComponent:outName];
@@ -1560,7 +1565,7 @@ int krw_ane_compile_seed(const char *outDirPath) {
             };
             NSDictionary *options = @{
                 @"InputNetworks": @[ network ],
-                @"OutputFilePath": outDir,
+                @"OutputFilePath": outDirPrefix,
                 @"OutputFileName": outName,
             };
             NSDictionary *flags = @{

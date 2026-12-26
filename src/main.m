@@ -87,11 +87,16 @@ static NSString *SystemValue(const char *name)
     NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
     BOOL explicitMode = NO;
     for (NSString *argument in arguments) {
-        if ([argument hasPrefix:@"--"]) { explicitMode = YES; break; }
+        if ([argument hasPrefix:@"--"] &&
+            ![argument isEqualToString:@"--auto"]) {
+            explicitMode = YES;
+            break;
+        }
     }
-    // A plain launch (no flags, e.g. tapping the icon directly) runs the
-    // harmless host-side ANE seed compile automatically; this is the bring-up
-    // path used when the developer launch channel is unavailable.
+    // A plain launch (or a bare --auto) runs the harmless host-side ANE seed
+    // compile automatically; this is the bring-up path used when the developer
+    // launch channel is unavailable. Only an explicit mode flag selects the
+    // kernel path.
     if (!explicitMode) self.forcedAnECompile = YES;
     if (!self.forcedAnECompile &&
         ![arguments containsObject:@"--auto"]) {
@@ -189,8 +194,14 @@ static NSString *SystemValue(const char *name)
     self.runButton.enabled = NO;
     self.output.text = self.headerText;
 
-    if (self.forcedAnECompile ||
-        [NSProcessInfo.processInfo.arguments containsObject:@"--ane-compile"]) {
+    NSArray<NSString *> *runArguments = NSProcessInfo.processInfo.arguments;
+    BOOL coreMode = [runArguments containsObject:@"--kaslr-only"] ||
+        [runArguments containsObject:@"--krw-proof"] ||
+        [runArguments containsObject:@"--fast-bulk-rw-proof"];
+    BOOL aneCompileMode = self.forcedAnECompile ||
+        [runArguments containsObject:@"--ane-compile"] ||
+        (!coreMode && ![runArguments containsObject:@"--dump-seed"]);
+    if (aneCompileMode) {
         [self.runButton setTitle:@"COMPILING" forState:UIControlStateNormal];
         [self appendStage:@"ANE native compile"];
         [self append:@"Compiling the seed MIL with the on-device ANECompiler."];

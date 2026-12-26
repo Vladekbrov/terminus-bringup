@@ -1657,3 +1657,165 @@ int krw_ane_compile_seed(const char *outDirPath) {
         return 0;
     }
 }
+
+// Bring-up only: compile the 27-input wide seed graph
+// (tools/model_building/h15_wide_seed.mil) directly with the on-device
+// ANECompiler.framework (ANECCompile). The graph is the one the H15 read
+// carrier is patched from: its z00..z15 ladder becomes the promotion run.
+// Writes wide-<target>.hwx for the H15/H16 families and
+// wide-compile-report.txt into `outDirPath`.
+static NSString *const KRWWideSeedMIL =
+    @"program(1.3)\n"
+    @"[buildInfo = dict<string, string>({})]\n"
+    @"{\n"
+    @"  func main<ios18>(\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z00,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z01,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z02,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z03,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z04,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z05,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z06,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z07,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z08,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z09,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z10,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z11,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z12,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z13,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z14,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> z15,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> t0,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> m00,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> m01,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a00,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a01,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a02,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a03,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a04,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a05,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a06,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a07) {\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s00 = add(x = z00, y = z01)[name = string(\"s00\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s01 = add(x = s00, y = z02)[name = string(\"s01\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s02 = add(x = s01, y = z03)[name = string(\"s02\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s03 = add(x = s02, y = z04)[name = string(\"s03\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s04 = add(x = s03, y = z05)[name = string(\"s04\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s05 = add(x = s04, y = z06)[name = string(\"s05\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s06 = add(x = s05, y = z07)[name = string(\"s06\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s07 = add(x = s06, y = z08)[name = string(\"s07\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s08 = add(x = s07, y = z09)[name = string(\"s08\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s09 = add(x = s08, y = z10)[name = string(\"s09\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s10 = add(x = s09, y = z11)[name = string(\"s10\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s11 = add(x = s10, y = z12)[name = string(\"s11\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s12 = add(x = s11, y = z13)[name = string(\"s12\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s13 = add(x = s12, y = z14)[name = string(\"s13\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s14 = add(x = s13, y = z15)[name = string(\"s14\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s15 = add(x = s14, y = t0)[name = string(\"s15\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s16 = add(x = s15, y = m00)[name = string(\"s16\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s17 = add(x = s16, y = m01)[name = string(\"s17\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s18 = add(x = s17, y = a00)[name = string(\"s18\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s19 = add(x = s18, y = a01)[name = string(\"s19\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s20 = add(x = s19, y = a02)[name = string(\"s20\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s21 = add(x = s20, y = a03)[name = string(\"s21\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s22 = add(x = s21, y = a04)[name = string(\"s22\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s23 = add(x = s22, y = a05)[name = string(\"s23\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s24 = add(x = s23, y = a06)[name = string(\"s24\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> t1 = add(x = s24, y = a07)[name = string(\"t1\")];\n"
+    @"  } -> (t1);\n"
+    @"}\n";
+
+int krw_ane_compile_wide_seed(const char *outDirPath) {
+    @autoreleasepool {
+        if (!outDirPath) return 1;
+        NSString *outDir = [NSString stringWithUTF8String:outDirPath];
+        NSFileManager *fm = NSFileManager.defaultManager;
+        [fm createDirectoryAtPath:outDir withIntermediateDirectories:YES
+                       attributes:nil error:nil];
+
+        NSString *seedPath =
+            [outDir stringByAppendingPathComponent:@"wide_seed.mil"];
+        NSError *writeError = nil;
+        if (![KRWWideSeedMIL writeToFile:seedPath atomically:YES
+                                encoding:NSUTF8StringEncoding
+                                   error:&writeError]) {
+            return 2;
+        }
+
+        NSMutableString *report = [NSMutableString string];
+        [report appendFormat:@"seed=%@\n", seedPath];
+        void *lib = dlopen(
+            "/System/Library/PrivateFrameworks/ANECompiler.framework/ANECompiler",
+            RTLD_LAZY | RTLD_LOCAL);
+        [report appendFormat:@"dlopen=%s\n",
+            lib ? "ok" : (dlerror() ?: "(null)")];
+        if (!lib) {
+            [report writeToFile:[outDir stringByAppendingPathComponent:
+                @"wide-compile-report.txt"] atomically:YES
+                encoding:NSUTF8StringEncoding error:nil];
+            return 3;
+        }
+        typedef unsigned int (*ANECCompileFn)(
+            NSDictionary *, NSDictionary *,
+            void (^)(unsigned int, NSDictionary *));
+        ANECCompileFn anecCompile =
+            (ANECCompileFn)dlsym(lib, "ANECCompile");
+        if (!anecCompile) {
+            [report appendFormat:@"dlsym=%s\n", dlerror() ?: "(null)"];
+            [report writeToFile:[outDir stringByAppendingPathComponent:
+                @"wide-compile-report.txt"] atomically:YES
+                encoding:NSUTF8StringEncoding error:nil];
+            return 3;
+        }
+        [report appendFormat:@"dlsym=ok\n"];
+
+        NSString *inDir = [seedPath stringByDeletingLastPathComponent];
+        if (![inDir hasSuffix:@"/"]) inDir = [inDir stringByAppendingString:@"/"];
+        NSString *outDirPrefix = outDir;
+        if (![outDirPrefix hasSuffix:@"/"]) {
+            outDirPrefix = [outDirPrefix stringByAppendingString:@"/"];
+        }
+        NSDictionary *network = @{
+            @"NetworkSourceFileName": @"wide_seed.mil",
+            @"NetworkSourcePath": inDir,
+        };
+        NSArray<NSString *> *targets = @[@"h15g", @"h15", @"h16g", @"h16"];
+        for (NSString *target in targets) {
+            NSString *outName =
+                [NSString stringWithFormat:@"wide-%@.hwx", target];
+            NSString *outPath = [outDir stringByAppendingPathComponent:outName];
+            [fm removeItemAtPath:outPath error:nil];
+            NSDictionary *options = @{
+                @"InputNetworks": @[ network ],
+                @"OutputFilePath": outDirPrefix,
+                @"OutputFileName": outName,
+            };
+            NSDictionary *flags = @{
+                @"TargetArchitecture": target,
+                @"UseExtendedMachoFormat": @YES,
+            };
+            __block unsigned int callbackStatus = 0;
+            __block BOOL callbackCalled = NO;
+            __block NSString *callbackInfo = nil;
+            unsigned int rc = anecCompile(options, flags,
+                ^(unsigned int status, NSDictionary *info) {
+                    callbackCalled = YES;
+                    callbackStatus = status;
+                    callbackInfo = info.description;
+                });
+            unsigned long long size = 0;
+            for (int attempt = 0; attempt < 300; ++attempt) {
+                size = [[fm attributesOfItemAtPath:outPath error:nil] fileSize];
+                if (size > 0) break;
+                usleep(100 * 1000);
+            }
+            [report appendFormat:
+                @"target=%@ rc=%u cb_called=%d cb_status=%u size=%llu\n",
+                target, rc, callbackCalled, callbackStatus, size];
+        }
+        [report writeToFile:[outDir stringByAppendingPathComponent:
+            @"wide-compile-report.txt"] atomically:YES
+            encoding:NSUTF8StringEncoding error:nil];
+        return 0;
+    }
+}

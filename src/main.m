@@ -204,14 +204,16 @@ static NSString *SystemValue(const char *name)
     if (aneCompileMode) {
         [self.runButton setTitle:@"COMPILING" forState:UIControlStateNormal];
         [self appendStage:@"ANE native compile"];
-        [self append:@"Compiling the seed MIL with the on-device ANECompiler."];
+        [self append:@"Compiling the seed MIL and the wide MIL with the on-device ANECompiler."];
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
             NSString *docs = NSSearchPathForDirectoriesInDomains(
                 NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
             NSString *out = [docs stringByAppendingPathComponent:@"ane-compile"];
-            int rc = krw_ane_compile_seed(out.fileSystemRepresentation);
+            int seedRc = krw_ane_compile_seed(out.fileSystemRepresentation);
+            int wideRc = krw_ane_compile_wide_seed(out.fileSystemRepresentation);
             [self append:[NSString stringWithFormat:
-                @"ane-compile rc=%d out=%@", rc, out]];
+                @"ane-compile rc=%d wide rc=%d out=%@", seedRc, wideRc, out]];
+            int rc = seedRc != 0 ? seedRc : wideRc;
             [self appendStage:rc == 0 ? @"DONE" : @"FAIL"];
             [self finish:rc == 0 ? KRWStatusOK : KRWStatusPrimitiveFailed];
         });

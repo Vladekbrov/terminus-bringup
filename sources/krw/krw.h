@@ -114,4 +114,10 @@ FOUNDATION_EXPORT int krw_dump_native_ane_seed(const char *outDirPath);
 /// carriers. Does not touch the kernel primitive and never loads a model.
 FOUNDATION_EXPORT int krw_ane_compile_seed(const char *outDirPath);
 
+/// Bring-up only: compile the 27-input wide seed MIL
+/// (tools/model_building/h15_wide_seed.mil) directly with the on-device
+/// ANECompiler.framework (ANECCompile) for the H15/H16 targets, writing
+/// wide-<target>.hwx into `outDirPath`. Does not touch the kernel primitive.
+FOUNDATION_EXPORT int krw_ane_compile_wide_seed(const char *outDirPath);
+
 NS_ASSUME_NONNULL_END

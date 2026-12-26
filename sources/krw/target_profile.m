@@ -532,12 +532,15 @@ static const KRWTargetProfile kProfiles[] = {
         // kernelcache.release.iphone15b (sha256
         // 6b26d7d1b20a89135ffae4e54a7cfe546ab450e0f41c410380348f1ec8e7010c)
         // with tools/target_profile.py + host_statistics64 table analysis.
-        // ANE interface is AppleH11ANEInterface 10.15.4.  The A16 kernelcache
-        // kext exposes compiler archs h13g/h14g/h15g/h16g, and the subtype-7
-        // carriers embed the native "h16g" token, so the validated H16 carrier
-        // set (read_template / zero_template, subtype 7) is used instead of the
-        // unsupported H12 (subtype 3) set, which the A16 ANE rejected at
-        // program create (0x10004).  Runtime validation on hardware is required.
+        // ANE interface is AppleH11ANEInterface 10.15.4.  This device's
+        // DeviceTree reports soc-generation "H15" and the IPSW ships
+        // Firmware/ane/h15_ane_fw_themis_d7x.im4p, so the native ANE is H15.
+        // The HWX cpusubtype tracks the generation as soc_gen-9 (H12->3,
+        // H16->7, H20->11), giving H15->6, so the H16 carriers
+        // (read_template / zero_template, native subtype 7) are retargeted
+        // 7->6.  The direct loader rejected the H12 set (subtype 3) at program
+        // create with 0x10004 and the untargeted H16 set with 0x130004;
+        // runtime validation on hardware is required.
         .identifier = "iphone15,4-24A5380h",
         .machine = "iPhone15,4",
         .build = "24A5380h",
@@ -582,7 +585,7 @@ static const KRWTargetProfile kProfiles[] = {
         .readPostObjectLinkOffset = 0,
         .readSinkLowPlane = 235,
         .readSinkHighPlane = 236,
-        .hwxCPUSubtype = 7,
+        .hwxCPUSubtype = 6,
         .readTemplate = "read_template",
         .readTemplateSize = 65536,
         .readTemplateSHA256 =

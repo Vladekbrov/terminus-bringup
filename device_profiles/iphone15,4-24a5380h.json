@@ -71,7 +71,7 @@
   "templates": [
     {
       "name": "read_h15_template",
-      "sha256": "95e7b1964583b5ae9c58656c55221592e1c692b650a1dca40aa152a97873beb3",
+      "sha256": "51f58675461f9581c129241d1a24dd031802d291e31c96b8470df7eb5407ba9a",
       "size": 65536
     },
     {

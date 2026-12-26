@@ -553,7 +553,17 @@ static const KRWTargetProfile kProfiles[] = {
         .identifier = "iphone15,4-24A5380h",
         .machine = "iPhone15,4",
         .build = "24A5380h",
-        .capabilities = KRWCapabilityPersistentLifecycle,
+        .capabilities = KRWCapabilityBootKCRead |
+            KRWCapabilityBootKCWrite |
+            KRWCapabilityUnalignedBufferIO |
+            KRWCapabilityExactRelayRestore |
+            KRWCapabilityArbitraryMappedRead |
+            KRWCapabilityArbitraryMappedWrite |
+            KRWCapabilityCrossQwordIO |
+            KRWCapabilityCrossPageIO |
+            KRWCapabilityNeighborPreserving |
+            KRWCapabilityNoTargetZero |
+            KRWCapabilityPersistentLifecycle,
         .staticKernelBase = 0xfffffff00700c000ULL,
         .imageSize = 0x40b0000ULL,
         .traceRingBase = 0xfffffff00b079070ULL,
@@ -578,7 +588,7 @@ static const KRWTargetProfile kProfiles[] = {
         .readTemplate = "read_h15_template",
         .readTemplateSize = 65536,
         .readTemplateSHA256 =
-            "95e7b1964583b5ae9c58656c55221592e1c692b650a1dca40aa152a97873beb3",
+            "51f58675461f9581c129241d1a24dd031802d291e31c96b8470df7eb5407ba9a",
         .writeTemplate = "write_max_template",
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =

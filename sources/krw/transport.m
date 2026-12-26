@@ -1555,23 +1555,36 @@ int krw_ane_compile_seed(const char *outDirPath) {
         if (![outDirPrefix hasSuffix:@"/"]) {
             outDirPrefix = [outDirPrefix stringByAppendingString:@"/"];
         }
-        for (NSString *target in targets) {
-            NSString *outName = [NSString stringWithFormat:@"seed-%@.hwx", target];
+
+        NSDictionary *network = @{
+            @"NetworkSourceFileName": @"seed.mil",
+            @"NetworkSourcePath": inDir,
+        };
+
+        // Compile one target with an extra compiler-option dictionary. The
+        // shipped carriers were emitted by `zin_ane_compiler` with
+        // `-t <arch> --fdisable-bonded-networks=false
+        //  --enable-nonbonded-networks=true`, which produces the two-procedure
+        // (bonded + nonbonded) object (0x14000); the default emission is a
+        // single graph (0x10000). ANECCompile takes those knobs through its
+        // options dictionary, so sweep candidate key spellings and read the
+        // emitted __TEXT.__const invocation line back to confirm the match.
+        unsigned long long (^compileTarget)(NSString *, NSDictionary *) =
+            ^unsigned long long(NSString *target, NSDictionary *extra) {
+            NSString *outName =
+                [NSString stringWithFormat:@"seed-%@.hwx", target];
             NSString *outPath = [outDir stringByAppendingPathComponent:outName];
             [fm removeItemAtPath:outPath error:nil];
-            NSDictionary *network = @{
-                @"NetworkSourceFileName": @"seed.mil",
-                @"NetworkSourcePath": inDir,
-            };
             NSDictionary *options = @{
                 @"InputNetworks": @[ network ],
                 @"OutputFilePath": outDirPrefix,
                 @"OutputFileName": outName,
             };
-            NSDictionary *flags = @{
+            NSMutableDictionary *flags = [@{
                 @"TargetArchitecture": target,
                 @"UseExtendedMachoFormat": @YES,
-            };
+            } mutableCopy];
+            [flags addEntriesFromDictionary:extra];
             __block unsigned int callbackStatus = 0;
             __block BOOL callbackCalled = NO;
             __block NSString *callbackInfo = nil;
@@ -1583,16 +1596,55 @@ int krw_ane_compile_seed(const char *outDirPath) {
                 });
             unsigned long long size = 0;
             for (int attempt = 0; attempt < 300; ++attempt) {
-                NSDictionary *attrs = [fm attributesOfItemAtPath:outPath
-                                                          error:nil];
-                size = [attrs fileSize];
+                size = [[fm attributesOfItemAtPath:outPath error:nil] fileSize];
                 if (size > 0) break;
                 usleep(100 * 1000);
             }
+            NSData *blob = [NSData dataWithContentsOfFile:outPath];
+            NSString *text = blob.length
+                ? [[NSString alloc] initWithData:blob
+                    encoding:NSISOLatin1StringEncoding]
+                : @"";
+            BOOL bonded = [text containsString:@"--fdisable-bonded-networks=false"];
+            BOOL nonbonded =
+                [text containsString:@"--enable-nonbonded-networks=true"];
             [report appendFormat:
-                @"target=%@ rc=%u cb_called=%d cb_status=%u size=%llu info=%@\n",
-                target, rc, callbackCalled, callbackStatus, size,
-                callbackInfo ?: @"<none>"];
+                @"target=%@ extra=%@ rc=%u cb_called=%d cb_status=%u "
+                 "size=%llu bonded=%@ nonbonded=%@ info=%@\n",
+                target, extra.count ? extra : @{}, rc, callbackCalled,
+                callbackStatus, size, bonded ? @"Y" : @"n",
+                nonbonded ? @"Y" : @"n", callbackInfo ?: @"<none>"];
+            return size;
+        };
+
+        NSArray<NSDictionary *> *variants = @[
+            @{},
+            @{@"DisableBondedNetworks": @NO},
+            @{@"EnableNonbondedNetworks": @YES},
+            @{@"DisableBondedNetworks": @NO, @"EnableNonbondedNetworks": @YES},
+            @{@"DisableBondedNetworks": @NO, @"EnableNonbondedNetworks": @YES,
+              @"EnableWorkStealingForBondedNetworks": @NO},
+            @{@"disable-bonded-networks": @NO,
+              @"enable-nonbonded-networks": @YES,
+              @"enable-work-stealing-for-bonded-networks": @NO},
+            @{@"DisableBondedNetworks": @NO, @"EnableBondedNetworks": @YES,
+              @"EnableNonbondedNetworks": @YES,
+              @"EnableWorkStealingForBondedNetworks": @NO},
+        ];
+        NSDictionary *winner = nil;
+        for (NSDictionary *extra in variants) {
+            if (compileTarget(@"h18g", extra) > 0x10000) {
+                winner = extra;
+                break;
+            }
+        }
+        [report appendFormat:@"winner=%@\n",
+            winner ? winner : @"<none>"];
+
+        NSDictionary *chosen = winner ?: @{};
+        for (NSString *target in targets) {
+            if ([target isEqualToString:@"h18g"]) continue;
+            compileTarget(target, chosen);
         }
         [report writeToFile:[outDir stringByAppendingPathComponent:
             @"ane-compile-report.txt"] atomically:YES

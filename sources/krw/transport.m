@@ -1265,34 +1265,24 @@ static BOOL KRWDirectLoadClonedModel(
 // ANECompilerService this yields a program in the host's native ANE
 // architecture (H15 = arch 8 on iPhone15,4 / t8120), which the shipped
 // H16 carriers (arch 17) cannot provide.
-static NSString *KRWNativeSeedMIL(void) {
-    return @"program(1.3)\n"
-        "[buildInfo = dict<string, string>({})]\n"
-        "{\n"
-        "  func main<ios18>(\n"
-        "      tensor<fp16, [1, 1, 1, 1]> t0,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> m00,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> m01,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a00,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a01,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a02,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a03,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a04,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a05,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a06,\n"
-        "      tensor<fp16, [1, 1, 1, 1]> a07) {\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s00 = add(x = t0, y = m00)[name = string(\"s00\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s01 = add(x = s00, y = m01)[name = string(\"s01\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s02 = add(x = s01, y = a00)[name = string(\"s02\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s03 = add(x = s02, y = a01)[name = string(\"s03\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s04 = add(x = s03, y = a02)[name = string(\"s04\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s05 = add(x = s04, y = a03)[name = string(\"s05\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s06 = add(x = s05, y = a04)[name = string(\"s06\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s07 = add(x = s06, y = a05)[name = string(\"s07\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> s08 = add(x = s07, y = a06)[name = string(\"s08\")];\n"
-        "    tensor<fp16, [1, 1, 1, 1]> t1 = add(x = s08, y = a07)[name = string(\"t1\")];\n"
-        "  } -> (t1);\n"
-        "}\n";
+// The compiler service accepts the MPSGraph MLIR dialect (magic
+// "MLIR22.0.0git"), not the ANEC-text "program(1.3)" seed. KRWCloneMLIRBase64
+// is exactly such a valid MPSGraph module; the only architecture-bearing token
+// is the single "h14g" string at a fixed offset. Retarget it to any family so
+// the compiler emits a program in that family's architecture.
+static NSData *KRWCloneMLIRRetargeted(NSString *architecture) {
+    NSData *decoded = [[NSData alloc]
+        initWithBase64EncodedString:KRWCloneMLIRBase64 options:0];
+    if (!decoded.length) return nil;
+    NSMutableData *retargeted = [decoded mutableCopy];
+    NSData *oldToken = [@"h14g" dataUsingEncoding:NSASCIIStringEncoding];
+    NSRange range = [retargeted rangeOfData:oldToken options:0
+                                      range:NSMakeRange(0, retargeted.length)];
+    if (range.location == NSNotFound) return decoded;
+    NSData *newToken = [architecture dataUsingEncoding:NSASCIIStringEncoding];
+    [retargeted replaceBytesInRange:range withBytes:newToken.bytes
+                             length:newToken.length];
+    return [retargeted copy];
 }
 
 - (BOOL)dumpNativeCompileWithTarget:(NSString *)target
@@ -1313,12 +1303,17 @@ static NSString *KRWNativeSeedMIL(void) {
         return NO;
     }
 
+    // The compiler_options plist and the compile option carry the base family
+    // ("h15"), while the MLIR token carries the "g" variant ("h15g") - exactly
+    // how the proven H12 clone path pairs "h12" with the "h12g" token.
+    NSString *baseArch = [target hasSuffix:@"g"]
+        ? [target substringToIndex:target.length - 1] : target;
     NSMutableDictionary *archOptions = [@{
         @"UseExtendedMachoFormat": @YES,
     } mutableCopy];
-    if (target.length) archOptions[@"TargetArchitecture"] = target;
-    NSDictionary *compilerPlist = target.length ?
-        @{ @"all": archOptions, target: archOptions } :
+    if (baseArch.length) archOptions[@"TargetArchitecture"] = baseArch;
+    NSDictionary *compilerPlist = baseArch.length ?
+        @{ @"all": archOptions, baseArch: archOptions } :
         @{ @"all": archOptions };
     NSData *compilerData = [NSPropertyListSerialization
         dataWithPropertyList:compilerPlist
@@ -1329,8 +1324,8 @@ static NSString *KRWNativeSeedMIL(void) {
         URLByAppendingPathComponent:@"compiler_options.plist"];
     NSURL *mlirURL = [packageURL
         URLByAppendingPathComponent:@"main_ANE_region_0_0.bc.mlir"];
-    NSData *mlirData = [KRWNativeSeedMIL()
-        dataUsingEncoding:NSUTF8StringEncoding];
+    NSData *mlirData = KRWCloneMLIRRetargeted(
+        target.length ? target : @"h14g");
     BOOL ready = compilerData && mlirData &&
         [compilerData writeToURL:compilerURL options:NSDataWritingAtomic
                            error:&e] &&
@@ -1361,7 +1356,7 @@ static NSString *KRWNativeSeedMIL(void) {
         @"kANEFNetPlistFilenameKey": @"main_ANE_region_0_0.bc.mlir",
         @"kANEFRetainModelsWithoutSourceURLKey": @YES,
     } mutableCopy];
-    if (target.length) compileOptions[@"kANEFTargetArchitectureKey"] = target;
+    if (baseArch.length) compileOptions[@"kANEFTargetArchitectureKey"] = baseArch;
 
     NSError *compileError = nil;
     SEL compileSelector =
@@ -1443,11 +1438,11 @@ int krw_dump_native_ane_seed(const char *outDirPath) {
             return 2;
         }
         NSArray<NSArray<NSString *> *> *attempts = @[
-            @[@"", @"default"],
-            @[@"h15", @"h15"],
             @[@"h15g", @"h15g"],
-            @[@"h16", @"h16"],
+            @[@"h15", @"h15"],
             @[@"h16g", @"h16g"],
+            @[@"h16", @"h16"],
+            @[@"h14g", @"h14g-control"],
             @[@"h18", @"h18"],
         ];
         NSURL *dirURL = [NSURL fileURLWithPath:outDir isDirectory:YES];

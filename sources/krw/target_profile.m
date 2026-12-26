@@ -532,9 +532,12 @@ static const KRWTargetProfile kProfiles[] = {
         // kernelcache.release.iphone15b (sha256
         // 6b26d7d1b20a89135ffae4e54a7cfe546ab450e0f41c410380348f1ec8e7010c)
         // with tools/target_profile.py + host_statistics64 table analysis.
-        // ANE interface is AppleH11ANEInterface 10.15.4 (H11 family), so the
-        // validated A13 H11/H12 carrier set is used as the bring-up start;
-        // runtime validation on hardware is still required.
+        // ANE interface is AppleH11ANEInterface 10.15.4.  The A16 kernelcache
+        // kext exposes compiler archs h13g/h14g/h15g/h16g, and the subtype-7
+        // carriers embed the native "h16g" token, so the validated H16 carrier
+        // set (read_template / zero_template, subtype 7) is used instead of the
+        // unsupported H12 (subtype 3) set, which the A16 ANE rejected at
+        // program create (0x10004).  Runtime validation on hardware is required.
         .identifier = "iphone15,4-24A5380h",
         .machine = "iPhone15,4",
         .build = "24A5380h",
@@ -542,7 +545,7 @@ static const KRWTargetProfile kProfiles[] = {
             KRWCapabilityBootKCWrite |
             KRWCapabilityUnalignedBufferIO |
             KRWCapabilityExactRelayRestore |
-            KRWCapabilityTransientZeroWrite |
+            KRWCapabilityNoTargetZero |
             KRWCapabilityArbitraryMappedRead |
             KRWCapabilityArbitraryMappedWrite |
             KRWCapabilityCrossQwordIO |
@@ -579,11 +582,11 @@ static const KRWTargetProfile kProfiles[] = {
         .readPostObjectLinkOffset = 0,
         .readSinkLowPlane = 235,
         .readSinkHighPlane = 236,
-        .hwxCPUSubtype = 3,
-        .readTemplate = "read_h12_template",
+        .hwxCPUSubtype = 7,
+        .readTemplate = "read_template",
         .readTemplateSize = 65536,
         .readTemplateSHA256 =
-            "d877368e572f5f2fb95f4a4597ad199b2cae84e4f7d574418e3272fc045bd20b",
+            "40105d616b233d7cc629b5ab58f213d419ae00c2840d3d5771ce337b08cb1e24",
         .writeTemplate = "write_max_template",
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =
@@ -595,10 +598,10 @@ static const KRWTargetProfile kProfiles[] = {
         .exactWriteTemplateSize = 81920,
         .exactWriteTemplateSHA256 =
             "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_h12_template",
+        .zeroTemplate = "zero_template",
         .zeroTemplateSize = 65536,
         .zeroTemplateSHA256 =
-            "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc",
+            "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
         .zeroMapCount = 1,
     },
 };

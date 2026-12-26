@@ -83,6 +83,17 @@ jobs:
             echo "exit=$?"
           done
           ls -la out
+      - name: Compile the wide (27-input) MIL for the H15/H16 families
+        run: |
+          set +e
+          mkdir -p out
+          for t in h15g h15 h16g h16; do
+            echo "===== wide target $t ====="
+            /tmp/ane_compile_mil tools/model_building/h15_wide_seed.mil \
+              out/wide_$t.hwx $t 2>&1 | tee out/log_wide_$t.txt
+            echo "exit=$?"
+          done
+          ls -la out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -106,4 +106,12 @@ FOUNDATION_EXPORT int krw_run_bulk_probe(void);
 /// `outDirPath`. Does not touch the kernel primitive and never loads a model.
 FOUNDATION_EXPORT int krw_dump_native_ane_seed(const char *outDirPath);
 
+/// Bring-up only: compile the built-in seed MIL directly with the on-device
+/// ANECompiler.framework (ANECCompile, dlopen'd from the dyld shared cache) for
+/// a set of ANE target strings, writing each native `.hwx` into `outDirPath`.
+/// Unlike krw_dump_native_ane_seed this uses the host compiler generation
+/// (v10.205.4 on 24A5380h), i.e. the same generator that produced the shipped
+/// carriers. Does not touch the kernel primitive and never loads a model.
+FOUNDATION_EXPORT int krw_ane_compile_seed(const char *outDirPath);
+
 NS_ASSUME_NONNULL_END

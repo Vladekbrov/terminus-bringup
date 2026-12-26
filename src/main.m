@@ -178,6 +178,23 @@ static NSString *SystemValue(const char *name)
     self.runButton.enabled = NO;
     self.output.text = self.headerText;
 
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"--ane-compile"]) {
+        [self.runButton setTitle:@"COMPILING" forState:UIControlStateNormal];
+        [self appendStage:@"ANE native compile"];
+        [self append:@"Compiling the seed MIL with the on-device ANECompiler."];
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSString *docs = NSSearchPathForDirectoriesInDomains(
+                NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+            NSString *out = [docs stringByAppendingPathComponent:@"ane-compile"];
+            int rc = krw_ane_compile_seed(out.fileSystemRepresentation);
+            [self append:[NSString stringWithFormat:
+                @"ane-compile rc=%d out=%@", rc, out]];
+            [self appendStage:rc == 0 ? @"DONE" : @"FAIL"];
+            [self finish:rc == 0 ? KRWStatusOK : KRWStatusPrimitiveFailed];
+        });
+        return;
+    }
+
     if ([NSProcessInfo.processInfo.arguments containsObject:@"--dump-seed"]) {
         [self.runButton setTitle:@"DUMPING" forState:UIControlStateNormal];
         [self appendStage:@"ANE compile dump"];

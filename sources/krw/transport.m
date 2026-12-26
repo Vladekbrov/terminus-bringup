@@ -1462,3 +1462,136 @@ int krw_dump_native_ane_seed(const char *outDirPath) {
         return 0;
     }
 }
+
+// The exact seed graph the shipped carriers were patched from
+// (tools/model_building/h18_zero_seed.mil). Compiling it with the *host*
+// compiler generation for a target family yields the native skeleton that
+// build_h18_zero_template consumes.
+static NSString *const KRWSeedMIL =
+    @"program(1.3)\n"
+    @"[buildInfo = dict<string, string>({})]\n"
+    @"{\n"
+    @"  func main<ios18>(\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> t0,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> m00,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> m01,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a00,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a01,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a02,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a03,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a04,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a05,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a06,\n"
+    @"      tensor<fp16, [1, 1, 1, 1]> a07) {\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s00 = add(x = t0, y = m00)[name = string(\"s00\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s01 = add(x = s00, y = m01)[name = string(\"s01\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s02 = add(x = s01, y = a00)[name = string(\"s02\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s03 = add(x = s02, y = a01)[name = string(\"s03\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s04 = add(x = s03, y = a02)[name = string(\"s04\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s05 = add(x = s04, y = a03)[name = string(\"s05\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s06 = add(x = s05, y = a04)[name = string(\"s06\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s07 = add(x = s06, y = a05)[name = string(\"s07\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> s08 = add(x = s07, y = a06)[name = string(\"s08\")];\n"
+    @"    tensor<fp16, [1, 1, 1, 1]> t1 = add(x = s08, y = a07)[name = string(\"t1\")];\n"
+    @"  } -> (t1);\n"
+    @"}\n";
+
+// Bring-up entry point: compile the seed MIL directly with the on-device
+// ANECompiler.framework (ANECCompile, resolved from the dyld shared cache),
+// bypassing ANECompilerService's MLIR-only front end and using the host
+// compiler generation (v10.205.4 on 24A5380h) that produced the shipped
+// carriers. Writes every native artifact into `outDirPath`.
+int krw_ane_compile_seed(const char *outDirPath) {
+    @autoreleasepool {
+        if (!outDirPath) return 1;
+        NSString *outDir = [NSString stringWithUTF8String:outDirPath];
+        NSFileManager *fm = NSFileManager.defaultManager;
+        [fm createDirectoryAtPath:outDir withIntermediateDirectories:YES
+                       attributes:nil error:nil];
+
+        NSString *seedPath = [outDir stringByAppendingPathComponent:@"seed.mil"];
+        NSError *writeError = nil;
+        if (![KRWSeedMIL writeToFile:seedPath atomically:YES
+                            encoding:NSUTF8StringEncoding error:&writeError]) {
+            [KRWErrorChain(writeError) writeToFile:
+                [outDir stringByAppendingPathComponent:@"report-write-failed.txt"]
+                atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            return 2;
+        }
+
+        NSMutableString *report = [NSMutableString string];
+        [report appendFormat:@"seed=%@\n", seedPath];
+
+        void *lib = dlopen(
+            "/System/Library/PrivateFrameworks/ANECompiler.framework/ANECompiler",
+            RTLD_LAZY | RTLD_LOCAL);
+        [report appendFormat:@"dlopen=%s\n",
+            lib ? "ok" : (dlerror() ?: "(null)")];
+        if (!lib) {
+            [report writeToFile:[outDir stringByAppendingPathComponent:
+                @"ane-compile-report.txt"] atomically:YES
+                encoding:NSUTF8StringEncoding error:nil];
+            return 3;
+        }
+        typedef unsigned int (*ANECCompileFn)(
+            NSDictionary *, NSDictionary *,
+            void (^)(unsigned int, NSDictionary *));
+        ANECCompileFn anecCompile =
+            (ANECCompileFn)dlsym(lib, "ANECCompile");
+        [report appendFormat:@"dlsym=%s\n", anecCompile ? "ok" :
+            (dlerror() ?: "(null)")];
+        if (!anecCompile) {
+            [report writeToFile:[outDir stringByAppendingPathComponent:
+                @"ane-compile-report.txt"] atomically:YES
+                encoding:NSUTF8StringEncoding error:nil];
+            return 3;
+        }
+
+        NSArray<NSString *> *targets =
+            @[@"h15g", @"h15", @"h16g", @"h16", @"h18", @"h14g", @"h13"];
+        NSString *inDir = [seedPath stringByDeletingLastPathComponent];
+        for (NSString *target in targets) {
+            NSString *outName = [NSString stringWithFormat:@"seed-%@.hwx", target];
+            NSString *outPath = [outDir stringByAppendingPathComponent:outName];
+            [fm removeItemAtPath:outPath error:nil];
+            NSDictionary *network = @{
+                @"NetworkSourceFileName": @"seed.mil",
+                @"NetworkSourcePath": inDir,
+            };
+            NSDictionary *options = @{
+                @"InputNetworks": @[ network ],
+                @"OutputFilePath": outDir,
+                @"OutputFileName": outName,
+            };
+            NSDictionary *flags = @{
+                @"TargetArchitecture": target,
+                @"UseExtendedMachoFormat": @YES,
+            };
+            __block unsigned int callbackStatus = 0;
+            __block BOOL callbackCalled = NO;
+            __block NSString *callbackInfo = nil;
+            unsigned int rc = anecCompile(options, flags,
+                ^(unsigned int status, NSDictionary *info) {
+                    callbackCalled = YES;
+                    callbackStatus = status;
+                    callbackInfo = info.description;
+                });
+            unsigned long long size = 0;
+            for (int attempt = 0; attempt < 300; ++attempt) {
+                NSDictionary *attrs = [fm attributesOfItemAtPath:outPath
+                                                          error:nil];
+                size = [attrs fileSize];
+                if (size > 0) break;
+                usleep(100 * 1000);
+            }
+            [report appendFormat:
+                @"target=%@ rc=%u cb_called=%d cb_status=%u size=%llu info=%@\n",
+                target, rc, callbackCalled, callbackStatus, size,
+                callbackInfo ?: @"<none>"];
+        }
+        [report writeToFile:[outDir stringByAppendingPathComponent:
+            @"ane-compile-report.txt"] atomically:YES
+            encoding:NSUTF8StringEncoding error:nil];
+        return 0;
+    }
+}

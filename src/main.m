@@ -177,6 +177,24 @@ static NSString *SystemValue(const char *name)
     self.running = YES;
     self.runButton.enabled = NO;
     self.output.text = self.headerText;
+
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"--dump-seed"]) {
+        [self.runButton setTitle:@"DUMPING" forState:UIControlStateNormal];
+        [self appendStage:@"ANE compile dump"];
+        [self append:@"Compiling the seed MIL through ANECompilerService."];
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            NSString *docs = NSSearchPathForDirectoriesInDomains(
+                NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+            NSString *out = [docs stringByAppendingPathComponent:@"ane-dump"];
+            int rc = krw_dump_native_ane_seed(out.fileSystemRepresentation);
+            [self append:[NSString stringWithFormat:
+                @"dump rc=%d out=%@", rc, out]];
+            [self appendStage:rc == 0 ? @"DONE" : @"FAIL"];
+            [self finish:rc == 0 ? KRWStatusOK : KRWStatusPrimitiveFailed];
+        });
+        return;
+    }
+
     [self.runButton setTitle:@"INITIALIZING" forState:UIControlStateNormal];
     [self appendStage:@"1/2  Initialize"];
     [self append:@"Resolving KASLR and preparing the kernel primitive."];

@@ -1259,4 +1259,203 @@ static BOOL KRWDirectLoadClonedModel(
     }
 }
 
+#pragma mark - Native ANE compile dump (bring-up)
+
+// MIL for the Terminus zero-carrier graph. Compiled on-device via
+// ANECompilerService this yields a program in the host's native ANE
+// architecture (H15 = arch 8 on iPhone15,4 / t8120), which the shipped
+// H16 carriers (arch 17) cannot provide.
+static NSString *KRWNativeSeedMIL(void) {
+    return @"program(1.3)\n"
+        "[buildInfo = dict<string, string>({})]\n"
+        "{\n"
+        "  func main<ios18>(\n"
+        "      tensor<fp16, [1, 1, 1, 1]> t0,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> m00,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> m01,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a00,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a01,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a02,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a03,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a04,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a05,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a06,\n"
+        "      tensor<fp16, [1, 1, 1, 1]> a07) {\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s00 = add(x = t0, y = m00)[name = string(\"s00\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s01 = add(x = s00, y = m01)[name = string(\"s01\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s02 = add(x = s01, y = a00)[name = string(\"s02\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s03 = add(x = s02, y = a01)[name = string(\"s03\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s04 = add(x = s03, y = a02)[name = string(\"s04\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s05 = add(x = s04, y = a03)[name = string(\"s05\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s06 = add(x = s05, y = a04)[name = string(\"s06\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s07 = add(x = s06, y = a05)[name = string(\"s07\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> s08 = add(x = s07, y = a06)[name = string(\"s08\")];\n"
+        "    tensor<fp16, [1, 1, 1, 1]> t1 = add(x = s08, y = a07)[name = string(\"t1\")];\n"
+        "  } -> (t1);\n"
+        "}\n";
+}
+
+- (BOOL)dumpNativeCompileWithTarget:(NSString *)target
+                            label:(NSString *)label
+                        directory:(NSURL *)outDir
+                            error:(NSError **)error {
+    if (!_started && ![self startWithError:error]) return NO;
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSError *e = nil;
+    NSString *uuid = NSUUID.UUID.UUIDString;
+    NSString *packageName = [NSString stringWithFormat:@"dump-%@-%@.anepackage",
+        label, uuid];
+    NSURL *packageURL = [_modelDirectory URLByAppendingPathComponent:packageName
+                                                        isDirectory:YES];
+    if (![fm createDirectoryAtURL:packageURL withIntermediateDirectories:NO
+                       attributes:nil error:&e]) {
+        if (error) *error = e;
+        return NO;
+    }
+
+    NSMutableDictionary *archOptions = [@{
+        @"UseExtendedMachoFormat": @YES,
+    } mutableCopy];
+    if (target.length) archOptions[@"TargetArchitecture"] = target;
+    NSDictionary *compilerPlist = target.length ?
+        @{ @"all": archOptions, target: archOptions } :
+        @{ @"all": archOptions };
+    NSData *compilerData = [NSPropertyListSerialization
+        dataWithPropertyList:compilerPlist
+                      format:NSPropertyListXMLFormat_v1_0
+                     options:0 error:&e];
+
+    NSURL *compilerURL = [packageURL
+        URLByAppendingPathComponent:@"compiler_options.plist"];
+    NSURL *mlirURL = [packageURL
+        URLByAppendingPathComponent:@"main_ANE_region_0_0.bc.mlir"];
+    NSData *mlirData = [KRWNativeSeedMIL()
+        dataUsingEncoding:NSUTF8StringEncoding];
+    BOOL ready = compilerData && mlirData &&
+        [compilerData writeToURL:compilerURL options:NSDataWritingAtomic
+                           error:&e] &&
+        [mlirData writeToURL:mlirURL options:NSDataWritingAtomic error:&e];
+    if (!ready) {
+        [fm removeItemAtURL:packageURL error:nil];
+        if (error) *error = e ?: KRWTransportError(40,
+            @"failed to construct native dump package");
+        return NO;
+    }
+
+    SEL modelWithConstants =
+        NSSelectorFromString(@"modelAtURL:key:mpsConstants:");
+    id model = ((id (*)(id, SEL, id, id, id))objc_msgSend)(
+        (id)_modelClass, modelWithConstants, packageURL,
+        [NSString stringWithFormat:@"krw-dump-%@", uuid],
+        @"krw-dump-constants");
+    if (!model) {
+        [fm removeItemAtURL:packageURL error:nil];
+        if (error) *error = KRWTransportError(41,
+            @"failed to create dump model");
+        return NO;
+    }
+
+    NSMutableDictionary *compileOptions = [@{
+        @"kANEFModelType": @"kANEFModelANECIR",
+        @"kANEFCompilerOptionsFilenameKey": @"compiler_options.plist",
+        @"kANEFNetPlistFilenameKey": @"main_ANE_region_0_0.bc.mlir",
+        @"kANEFRetainModelsWithoutSourceURLKey": @YES,
+    } mutableCopy];
+    if (target.length) compileOptions[@"kANEFTargetArchitectureKey"] = target;
+
+    NSError *compileError = nil;
+    SEL compileSelector =
+        NSSelectorFromString(@"compileModel:options:qos:error:");
+    BOOL compiled = ((BOOL (*)(id, SEL, id, NSDictionary *, unsigned int,
+                               NSError **))objc_msgSend)(
+        _client, compileSelector, model, compileOptions, _qos, &compileError);
+
+    NSDictionary *attrs = KRWSafeValue(model, @"modelAttributes");
+    id compiledInputObject = attrs[@"CompiledInputSourceFileName"];
+    NSString *compiledInput =
+        [compiledInputObject isKindOfClass:NSURL.class]
+            ? [(NSURL *)compiledInputObject path]
+            : ([compiledInputObject isKindOfClass:NSString.class]
+                ? compiledInputObject : nil);
+
+    NSMutableString *report = [NSMutableString string];
+    [report appendFormat:@"label=%@ target=%@ compiled=%d\n",
+        label, target ?: @"<default>", compiled];
+    [report appendFormat:@"package=%@\n", packageURL.path];
+    [report appendFormat:@"compiledInput=%@\n", compiledInput ?: @"<nil>"];
+    [report appendFormat:@"error=%@\n", KRWErrorChain(compileError)];
+    [report appendFormat:@"attributes=%@\n", attrs ?: @{}];
+
+    NSString *cloneDirectory = compiledInput.length ?
+        [compiledInput stringByDeletingLastPathComponent] : nil;
+    if (cloneDirectory.length) {
+        [report appendFormat:@"cloneDirectory=%@\n", cloneDirectory];
+        NSArray<NSString *> *entries =
+            [fm contentsOfDirectoryAtPath:cloneDirectory error:nil];
+        [report appendFormat:@"cloneEntries=%@\n", entries];
+        NSString *destRoot = [outDir.path stringByAppendingPathComponent:label];
+        [fm createDirectoryAtPath:destRoot withIntermediateDirectories:YES
+                       attributes:nil error:nil];
+        for (NSString *entry in entries) {
+            NSString *src = [cloneDirectory stringByAppendingPathComponent:entry];
+            NSString *dst = [destRoot stringByAppendingPathComponent:entry];
+            NSDictionary *fileAttrs = [fm attributesOfItemAtPath:src error:nil];
+            if (fileAttrs.fileType == NSFileTypeDirectory) continue;
+            [fm copyItemAtPath:src toPath:dst error:nil];
+        }
+    }
+
+    [report writeToFile:[outDir.path
+            stringByAppendingPathComponent:
+                [NSString stringWithFormat:@"report-%@.txt", label]]
+             atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [fm removeItemAtURL:packageURL error:nil];
+
+    KRWAppendLoadJournal([NSString stringWithFormat:@"DUMP %@", report]);
+    return compiled;
+}
+
 @end
+
+@interface KRWTransport (NativeDump)
+- (BOOL)dumpNativeCompileWithTarget:(NSString *)target
+                              label:(NSString *)label
+                          directory:(NSURL *)outDir
+                              error:(NSError **)error;
+@end
+
+// Bring-up entry point: compile the seed MIL for a series of ANE target
+// strings and copy every artifact the compiler service produced into
+// `outDirPath` (app's Documents), for extraction over the USB tunnel.
+int krw_dump_native_ane_seed(const char *outDirPath) {
+    @autoreleasepool {
+        if (!outDirPath) return 1;
+        NSString *outDir = [NSString stringWithUTF8String:outDirPath];
+        [[NSFileManager defaultManager] createDirectoryAtPath:outDir
+            withIntermediateDirectories:YES attributes:nil error:nil];
+        KRWTransport *transport = [KRWTransport new];
+        NSError *startError = nil;
+        if (![transport startWithError:&startError]) {
+            NSLog(@"[Terminus] dump: transport start failed: %@", startError);
+            [KRWErrorChain(startError) writeToFile:
+                [outDir stringByAppendingPathComponent:@"report-start-failed.txt"]
+                atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            return 2;
+        }
+        NSArray<NSArray<NSString *> *> *attempts = @[
+            @[@"", @"default"],
+            @[@"h15", @"h15"],
+            @[@"h15g", @"h15g"],
+            @[@"h16", @"h16"],
+            @[@"h16g", @"h16g"],
+            @[@"h18", @"h18"],
+        ];
+        NSURL *dirURL = [NSURL fileURLWithPath:outDir isDirectory:YES];
+        for (NSArray<NSString *> *attempt in attempts) {
+            NSError *error = nil;
+            (void)[transport dumpNativeCompileWithTarget:attempt[0]
+                label:attempt[1] directory:dirURL error:&error];
+        }
+        return 0;
+    }
+}

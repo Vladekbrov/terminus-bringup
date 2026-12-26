@@ -101,4 +101,9 @@ FOUNDATION_EXPORT int krw_run_probe(void);
 /// Bounded read/write/restore regression for the acknowledged bulk backend.
 FOUNDATION_EXPORT int krw_run_bulk_probe(void);
 
+/// Bring-up only: compile the built-in seed MIL through ANECompilerService for
+/// a set of ANE target strings and copy every produced artifact into
+/// `outDirPath`. Does not touch the kernel primitive and never loads a model.
+FOUNDATION_EXPORT int krw_dump_native_ane_seed(const char *outDirPath);
+
 NS_ASSUME_NONNULL_END

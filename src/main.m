@@ -24,6 +24,7 @@ static NSString *SystemValue(const char *name)
 @property(nonatomic) BOOL logFlushPending;
 @property(nonatomic) BOOL running;
 @property(nonatomic) BOOL autoStarted;
+@property(nonatomic) BOOL forcedAnECompile;
 @end
 
 @implementation TerminusViewController
@@ -82,8 +83,18 @@ static NSString *SystemValue(const char *name)
 - (void)viewDidAppear:(BOOL)animated
 {
     [super viewDidAppear:animated];
-    if (self.autoStarted ||
-        ![NSProcessInfo.processInfo.arguments containsObject:@"--auto"]) {
+    if (self.autoStarted) return;
+    NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
+    BOOL explicitMode = NO;
+    for (NSString *argument in arguments) {
+        if ([argument hasPrefix:@"--"]) { explicitMode = YES; break; }
+    }
+    // A plain launch (no flags, e.g. tapping the icon directly) runs the
+    // harmless host-side ANE seed compile automatically; this is the bring-up
+    // path used when the developer launch channel is unavailable.
+    if (!explicitMode) self.forcedAnECompile = YES;
+    if (!self.forcedAnECompile &&
+        ![arguments containsObject:@"--auto"]) {
         return;
     }
     self.autoStarted = YES;
@@ -178,7 +189,8 @@ static NSString *SystemValue(const char *name)
     self.runButton.enabled = NO;
     self.output.text = self.headerText;
 
-    if ([NSProcessInfo.processInfo.arguments containsObject:@"--ane-compile"]) {
+    if (self.forcedAnECompile ||
+        [NSProcessInfo.processInfo.arguments containsObject:@"--ane-compile"]) {
         [self.runButton setTitle:@"COMPILING" forState:UIControlStateNormal];
         [self appendStage:@"ANE native compile"];
         [self append:@"Compiling the seed MIL with the on-device ANECompiler."];

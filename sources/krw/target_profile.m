@@ -593,7 +593,7 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroTemplate = "zero_h15_template",
         .zeroTemplateSize = 65536,
         .zeroTemplateSHA256 =
-            "155a4430412260ddb84ece4d4c80e2aafd2623e87156e67d20077840167ac13d",
+            "0c7f0dd9a23699febd778421a8750d030915c289b51d63f0f651b9effbfddd07",
         .zeroMapCount = 1,
     },
 };

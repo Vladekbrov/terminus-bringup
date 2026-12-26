@@ -578,7 +578,7 @@ static const KRWTargetProfile kProfiles[] = {
         .readTemplate = "read_h15_template",
         .readTemplateSize = 65536,
         .readTemplateSHA256 =
-            "9d24fc8efaf69ab72ae5d84e554064d32816a9a4db197b56b9e58e0e3483e310",
+            "95e7b1964583b5ae9c58656c55221592e1c692b650a1dca40aa152a97873beb3",
         .writeTemplate = "write_max_template",
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =

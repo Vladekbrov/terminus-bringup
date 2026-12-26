@@ -58,6 +58,36 @@ jobs:
           path: probe/
           if-no-files-found: warn
 
+  compile-ane:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the ANECCompile wrapper
+        run: |
+          set -euo pipefail
+          clang++ -O2 -std=c++17 -fobjc-arc \
+            tools/model_building/ane_compile_mil.mm \
+            -framework Foundation -o /tmp/ane_compile_mil
+          ls -la /tmp/ane_compile_mil
+      - name: Compile the seed MIL for each target family
+        run: |
+          set +e
+          mkdir -p out
+          for t in h15g h15 h16g h16 h18 h14g h13; do
+            echo "===== target $t ====="
+            /tmp/ane_compile_mil tools/model_building/h18_zero_seed.mil \
+              out/zero_$t.hwx $t 2>&1 | tee out/log_$t.txt
+            echo "exit=$?"
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ane-h15
+          path: out/
+          if-no-files-found: warn
+
   build:
     runs-on: xcode-27
     timeout-minutes: 40

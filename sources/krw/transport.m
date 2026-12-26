@@ -1282,6 +1282,14 @@ static NSData *KRWCloneMLIRRetargeted(NSString *architecture) {
     NSData *newToken = [architecture dataUsingEncoding:NSASCIIStringEncoding];
     [retargeted replaceBytesInRange:range withBytes:newToken.bytes
                              length:newToken.length];
+    // The dump target's compiler may ship the ANE MPS dialect at 1.3.13 (e.g.
+    // iPhone12,8/24A446 and iPhone15,4/24A5380h), while the pinned envelope is
+    // 1.3.14. Downgrade the patch varint (byte 0x1b, 0x1d -> 0x1b) so the
+    // on-device ANECompilerService accepts it. Older compilers accept 1.3.13.
+    if (retargeted.length > 0x1b) {
+        uint8_t *bytes = retargeted.mutableBytes;
+        if (bytes[0x1b] == 0x1d) bytes[0x1b] = 0x1b;
+    }
     return [retargeted copy];
 }
 

@@ -594,9 +594,9 @@ static const KRWTargetProfile kProfiles[] = {
         .exactWriteTemplate = "write_exact6_template",
         .exactWriteTemplateSize = 81920,
         .exactWriteTemplateSHA256 = "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_h15_template",
+        .zeroTemplate = "zero_s6_template",
         .zeroTemplateSize = 65536,
-        .zeroTemplateSHA256 = "0c7f0dd9a23699febd778421a8750d030915c289b51d63f0f651b9effbfddd07",
+        .zeroTemplateSHA256 = "033b23a9b4f4d9cca3fd2621b0ffca87e0aa706f16e91f66a9d2d991206ff931",
         .zeroMapCount = 1,
     },
 };

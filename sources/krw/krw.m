@@ -3646,6 +3646,14 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         (self.capabilities & KRWCapabilityArbitraryMappedWrite) == 0;
     const BOOL needsAsyncReadSettle =
         readSinkLowPlane == 237 || UsesComposedExactWrite(_profile);
+    // H15 composes its read sink the same way H12 does: the restore loads
+    // publish fresh HOST_VM_INFO64 bookkeeping into +0xa0/+0xa8/+0xc0, so the
+    // frozen pre-read snapshot cannot match after a restore. Verify through
+    // the control reset + refreeze path instead of byte-exact equality.
+    const BOOL h15NativeReadCarrier = _profile->readTemplate &&
+        strcmp(_profile->readTemplate, "read_h15_template") == 0;
+    const BOOL refreshVerifiedRestore =
+        h12NativeReadCarrier || h15NativeReadCarrier;
     if (_readPrimeOnly) {
         // Once the one-second window expires, a normal query recomputes and
         // republishes the cache without any kernel-memory control writes.
@@ -3759,17 +3767,20 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         resetCurrent = [self zero64AtAddress:control + 8
                                         error:&resetCurrentError];
         resetLast = [self zero64AtAddress:control error:&resetLastError];
-        if (h12NativeReadCarrier && resetCurrent && resetLast) {
+        if (refreshVerifiedRestore && resetCurrent && resetLast) {
             // H12's successful native zero program can finish publishing
-            // parser bookkeeping after loadModelData returns. Do not sample
-            // the rearmed cache in that completion window.
+            // parser bookkeeping after loadModelData returns. H15's H12-shape
+            // zero carrier behaves the same way. Do not sample the rearmed
+            // cache in that completion window.
             usleep(900 * 1000);
-            [self emit:@"KREAD REARM_SETTLE profile=iphone12,1-24B156 ms=900"];
+            [self emit:[NSString stringWithFormat:
+                @"KREAD REARM_SETTLE profile=%s ms=900",
+                _profile->identifier]];
         }
         NSData *relayRearmed = resetCurrent && resetLast ?
             HostVMInfo64Copy(1, &hostReturn, &hostCount) : nil;
         controlsRearmed = relayRearmed != nil;
-        if (h12NativeReadCarrier && relayRearmed) {
+        if (refreshVerifiedRestore && relayRearmed) {
             // The composed restore loads themselves publish fresh H11
             // bookkeeping into +0xa0/+0xa8/+0xc0.  Those words therefore
             // cannot equal the frozen pre-read snapshot.  Resetting the
@@ -3811,6 +3822,26 @@ static void KSLideLogToContext(void *opaque, const char *message) {
                 @"KREAD RESTORE_REFRESH profile=%s frozen=%d verified=%d controls_rearmed=%d",
                 _profile->identifier, refreshFreezeCurrent, restoreVerified,
                 controlsRearmed]];
+            if (!restoreVerified && relayRearmed && relayRearmedCheck) {
+                NSUInteger diffs = 0;
+                uint64_t firstOff = 0;
+                uint64_t lastOff = 0;
+                for (NSUInteger off = 0;
+                     off + 8 <= _profile->hostVMInfo64Size; off += 8) {
+                    if (Read64(relayRearmed, off) ==
+                        Read64(relayRearmedCheck, off)) continue;
+                    if (diffs == 0) firstOff = off;
+                    lastOff = off;
+                    diffs++;
+                }
+                [self emit:[NSString stringWithFormat:
+                    @"KREAD RESTORE_REFRESH_DIFF profile=%s qwords=%lu first=0x%llx frozen=0x%016llx rearmed=0x%016llx last=0x%llx frozen_last=0x%016llx rearmed_last=0x%016llx",
+                    _profile->identifier, (unsigned long)diffs,
+                    firstOff, Read64(relayRearmed, (NSUInteger)firstOff),
+                    Read64(relayRearmedCheck, (NSUInteger)firstOff),
+                    lastOff, Read64(relayRearmed, (NSUInteger)lastOff),
+                    Read64(relayRearmedCheck, (NSUInteger)lastOff)]];
+            }
         }
     }
     uint64_t restoreMs = ElapsedMilliseconds(restoreStart);
@@ -3822,7 +3853,7 @@ static void KSLideLogToContext(void *opaque, const char *message) {
         Hex64(decoded), relayAfter ? Read32(relayAfter, 0x48) : 0,
         relayAfter ? Read32(relayAfter, 0x90) : 0, afterSaved,
         _readPrimeOnly ? @"natural-refresh" :
-            (h12NativeReadCarrier ? @"refresh-verified" : @"exact"),
+            (refreshVerifiedRestore ? @"refresh-verified" : @"exact"),
         restoreIssued, restoreVerified, restoredSaved, controlsRearmed,
         carrierMs, restoreMs, ElapsedMilliseconds(readStart)]];
 

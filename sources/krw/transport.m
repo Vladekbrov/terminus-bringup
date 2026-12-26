@@ -1083,11 +1083,13 @@ static BOOL KRWDirectLoadClonedModel(
     }
     [admissionLock lock];
     @try {
-        /* During socket setup, the read carrier can exhaust its retries if
-         * earlier setup stores are still unloading. Drain them before this
-         * read. Other profiles keep their original admission policy. */
-        if (_stopReadRetriesAfterObservedStore &&
-            [tag hasPrefix:@"read-"]) {
+        /* A read carrier can exhaust its retries (ANE error 6, 0x130004, five
+         * attempts) when earlier setup stores are still waiting in the
+         * delayed unload queue. That happens both during socket setup and on
+         * the first bootstrap read, which follows the max freeze pair by a
+         * few milliseconds while both programs are still pending unload.
+         * Drain pending unloads before every read carrier load. */
+        if ([tag hasPrefix:@"read-"]) {
             KRWAppendLoadJournal([NSString stringWithFormat:
                 @"READ_ADMISSION_DRAIN state=begin tag=%@", tag]);
             BOOL drained = [self

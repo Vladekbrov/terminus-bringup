@@ -1,0 +1,51 @@
+{
+  "addresses": {
+    "host_vm_info64_control_base": "0xfffffff00aeb0130",
+    "host_vm_info64_data_base": "0xfffffff00af3f920",
+    "host_vm_info64_size": "0x1a0",
+    "image_size": "0x40b0000",
+    "static_kernel_base": "0xfffffff00700c000",
+    "text_exec_base": "0xfffffff00a354000",
+    "text_exec_probe_size": "0x100000",
+    "trace_ring_base": "0xfffffff00b079070",
+    "trace_ring_counter": "0xfffffff00b091070"
+  },
+  "ane_interface": "com.apple.driver.AppleH11ANEInterface",
+  "build": "24A5380h",
+  "evidence": {
+    "graphics_data_base": "0xfffffff00b074648",
+    "graphics_data_size": "0x1ca48",
+    "host_stats_signature": "0xfffffff00a3a9a20",
+    "host_stats_variant": "umull",
+    "trace_counter_offset": "0x1ca28",
+    "trace_ring_offset": "0x4a28"
+  },
+  "kernel_sha256": "6b26d7d1b20a89135ffae4e54a7cfe546ab450e0f41c410380348f1ec8e7010c",
+  "machine": "iPhone15,4",
+  "runtime_validated": false,
+  "schema": 1,
+  "status": "candidate",
+  "templates": [
+    {
+      "name": "read_h15_template",
+      "sha256": "95e7b1964583b5ae9c58656c55221592e1c692b650a1dca40aa152a97873beb3",
+      "size": 65536
+    },
+    {
+      "name": "write_max_template",
+      "sha256": "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+      "size": 81920
+    },
+    {
+      "name": "write_exact6_template",
+      "sha256": "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+      "size": 81920
+    },
+    {
+      "name": "zero_h15_template",
+      "sha256": "2a348aff1790be1340fb307b1ff999a44410cfa8c5c17857e08128849d1537c4",
+      "size": 65536
+    }
+  ],
+  "templates_validated": false
+}

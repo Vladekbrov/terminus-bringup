@@ -532,9 +532,10 @@ static const KRWTargetProfile kProfiles[] = {
         // (sha256 6b26d7d1b20a89135ffae4e54a7cfe546ab450e0f41c410380348f1ec8e7010c,
         // device_profiles/iphone15,4-24a5380h.json).  The read and zero
         // carriers are native H15 (HWX cpusubtype 6) built from the
-        // device-store compiler's 27-input compile; the write carriers
-        // remain the shared H16 files (subtype 7) and have not been
-        // compiled for H15.  Nothing on this row is runtime validated yet:
+        // on-device ANECompiler (zin_ane_compiler v10.23.3) 27-input wide
+        // compile; the write carriers remain the shared H16 files
+        // (subtype 7) and have not been compiled for H15.  Nothing on this
+        // row is runtime validated yet:
         // the scratch window, the read-sink planes and the write carriers
         // are still unproven; with the sink planes unpinned, loadTemplates:
         // rejects the entry before the transport starts.
@@ -560,7 +561,7 @@ static const KRWTargetProfile kProfiles[] = {
         .readTemplate = "read_h15_template",
         .readTemplateSize = 65536,
         .readTemplateSHA256 =
-            "95e7b1964583b5ae9c58656c55221592e1c692b650a1dca40aa152a97873beb3",
+            "9d24fc8efaf69ab72ae5d84e554064d32816a9a4db197b56b9e58e0e3483e310",
         .writeTemplate = "write_max_template",
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =
@@ -575,7 +576,7 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroTemplate = "zero_h15_template",
         .zeroTemplateSize = 65536,
         .zeroTemplateSHA256 =
-            "2a348aff1790be1340fb307b1ff999a44410cfa8c5c17857e08128849d1537c4",
+            "155a4430412260ddb84ece4d4c80e2aafd2623e87156e67d20077840167ac13d",
         .zeroMapCount = 1,
     },
 };

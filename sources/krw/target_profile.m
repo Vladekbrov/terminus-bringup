@@ -526,6 +526,81 @@ static const KRWTargetProfile kProfiles[] = {
             "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
         .zeroMapCount = 1,
     },
+    {
+        // CANDIDATE profile for iPhone15,4 (A16) on iOS 27.0 beta 3 build
+        // 24A5380h.  Kernel addresses derived from the exact raw
+        // kernelcache.release.iphone15b (sha256
+        // 6b26d7d1b20a89135ffae4e54a7cfe546ab450e0f41c410380348f1ec8e7010c)
+        // with tools/target_profile.py + host_statistics64 table analysis.
+        // ANE interface is AppleH11ANEInterface 10.15.4 (H11 family), so the
+        // validated A13 H11/H12 carrier set is used as the bring-up start;
+        // runtime validation on hardware is still required.
+        .identifier = "iphone15,4-24A5380h",
+        .machine = "iPhone15,4",
+        .build = "24A5380h",
+        .capabilities = KRWCapabilityBootKCRead |
+            KRWCapabilityBootKCWrite |
+            KRWCapabilityUnalignedBufferIO |
+            KRWCapabilityExactRelayRestore |
+            KRWCapabilityTransientZeroWrite |
+            KRWCapabilityArbitraryMappedRead |
+            KRWCapabilityArbitraryMappedWrite |
+            KRWCapabilityCrossQwordIO |
+            KRWCapabilityCrossPageIO |
+            KRWCapabilityNeighborPreserving |
+            KRWCapabilityPersistentLifecycle,
+        .staticKernelBase = 0xfffffff00700c000ULL,
+        // __LINKINFO begins at 0xfffffff00b0bc000.
+        .imageSize = 0x40b0000ULL,
+        // Writable __bss padding words just below the scratch window (same
+        // convention as iphone12,8-24B156; ring not dereferenced on H12).
+        .traceRingBase = 0xfffffff00af7ce00ULL,
+        .traceRingCounter = 0xfffffff00af7cf00ULL,
+        // Final page-aligned 0x3000 bytes of kernel __DATA (segment ends
+        // 0xfffffff00af80000; verified zero-filled in the kernelcache).
+        .scratchBase = 0xfffffff00af7d000ULL,
+        .scratchSize = 0x3000ULL,
+        .textExecBase = 0xfffffff00a354000ULL,
+        .textExecProbeSize = 0x100000ULL,
+        // host_statistics64 cache table at 0xfffffff00aeb0108, stride 0x28.
+        // Entry 1 (HOST_VM_INFO64) -> 0xfffffff00af3f920.
+        .hostVMInfo64ControlBase = 0xfffffff00aeb0130ULL,
+        .hostVMInfo64DataBase = 0xfffffff00af3f920ULL,
+        .hostVMInfo64Size = 0x1a0,
+        // Flavor 3 selects table index 7; flavor 5 selects index 2.
+        .bulkReadControlBase = 0xfffffff00aeb0220ULL,
+        .bulkReadDataBase = 0xfffffff00af3fbbcULL,
+        .bulkReadFlavor = 3,
+        .bulkReadCount = 4,
+        .bulkReadAckControlBase = 0xfffffff00aeb0158ULL,
+        .bulkReadAckDataBase = 0xfffffff00af3fac0ULL,
+        .bulkReadAckFlavor = 5,
+        .bulkReadAckCount = 12,
+        .readPostObjectLinkOffset = 0,
+        .readSinkLowPlane = 235,
+        .readSinkHighPlane = 236,
+        .hwxCPUSubtype = 3,
+        .readTemplate = "read_h12_template",
+        .readTemplateSize = 65536,
+        .readTemplateSHA256 =
+            "d877368e572f5f2fb95f4a4597ad199b2cae84e4f7d574418e3272fc045bd20b",
+        .writeTemplate = "write_max_template",
+        .writeTemplateSize = 81920,
+        .writeTemplateSHA256 =
+            "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+        .writeLowPlane = 91,
+        .writeHighPlane = 92,
+        .exactBindVectorOffset = 0x160,
+        .exactWriteTemplate = "write_exact6_template",
+        .exactWriteTemplateSize = 81920,
+        .exactWriteTemplateSHA256 =
+            "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+        .zeroTemplate = "zero_h12_template",
+        .zeroTemplateSize = 65536,
+        .zeroTemplateSHA256 =
+            "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc",
+        .zeroMapCount = 1,
+    },
 };
 
 const KRWTargetProfile *KRWTargetProfileFind(NSString *machine,

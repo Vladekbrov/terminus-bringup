@@ -112,9 +112,31 @@ static NSString *SystemValue(const char *name)
     });
 }
 
+- (void)persistLogLine:(NSString *)line
+{
+    static NSString *path;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *docs = NSSearchPathForDirectoriesInDomains(
+            NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+        path = [docs stringByAppendingPathComponent:@"Terminus.log"];
+        [@"" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding
+                   error:NULL];
+    });
+    NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:path];
+    if (!fh) return;
+    [fh seekToEndOfFile];
+    [fh writeData:[[line stringByAppendingString:@"\n"]
+        dataUsingEncoding:NSUTF8StringEncoding]];
+    [fh synchronizeFile];
+    [fh closeFile];
+}
+
 - (void)appendLog:(NSString *)line
 {
     if (!line.length) return;
+    NSLog(@"[Terminus] %@", line);
+    [self persistLogLine:line];
     dispatch_async(dispatch_get_main_queue(), ^{
         [self.pendingLogs addObject:line];
         if (self.logFlushPending) return;

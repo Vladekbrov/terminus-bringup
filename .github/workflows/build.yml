@@ -1,0 +1,57 @@
+name: terminus-ios
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios || true
+
+      - name: Build unsigned Terminus.app (iphoneos arm64e)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Terminus.xcodeproj \
+            -target Terminus \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CONFIGURATION_BUILD_DIR="$PWD/build/out" \
+            ARCHS=arm64e \
+            ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=17.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          APP=$(find build -type d -name "Terminus.app" | head -1)
+          test -n "$APP" || { echo "no .app"; exit 1; }
+          file "$APP/Terminus"
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build -type d -name "Terminus.app" | head -1)
+          rm -rf dist && mkdir -p dist/Payload
+          cp -R "$APP" dist/Payload/
+          (cd dist && zip -qry Terminus-unsigned.ipa Payload)
+          unzip -l dist/Terminus-unsigned.ipa | head -30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Terminus-unsigned-ipa
+          path: dist/Terminus-unsigned.ipa
+          if-no-files-found: error

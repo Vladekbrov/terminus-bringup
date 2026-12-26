@@ -83,23 +83,12 @@ static NSString *SystemValue(const char *name)
 - (void)viewDidAppear:(BOOL)animated
 {
     [super viewDidAppear:animated];
+    // No automatic run on launch: the app waits on the idle screen until the
+    // user taps RUN TESTS (or launches with an explicit mode flag such as
+    // --ane-compile / --krw-proof / --kaslr-only).
     if (self.autoStarted) return;
     NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
-    BOOL explicitMode = NO;
-    for (NSString *argument in arguments) {
-        if ([argument hasPrefix:@"--"] &&
-            ![argument isEqualToString:@"--auto"]) {
-            explicitMode = YES;
-            break;
-        }
-    }
-    // A plain launch (or a bare --auto) runs the harmless host-side ANE seed
-    // compile automatically; this is the bring-up path used when the developer
-    // launch channel is unavailable. Only an explicit mode flag selects the
-    // kernel path.
-    if (!explicitMode) self.forcedAnECompile = YES;
-    if (!self.forcedAnECompile &&
-        ![arguments containsObject:@"--auto"]) {
+    if (![arguments containsObject:@"--auto"]) {
         return;
     }
     self.autoStarted = YES;

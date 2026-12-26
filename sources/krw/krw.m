@@ -3651,7 +3651,8 @@ static void KSLideLogToContext(void *opaque, const char *message) {
     // frozen pre-read snapshot cannot match after a restore. Verify through
     // the control reset + refreeze path instead of byte-exact equality.
     const BOOL h15NativeReadCarrier = _profile->readTemplate &&
-        strcmp(_profile->readTemplate, "read_h15_template") == 0;
+        (strcmp(_profile->readTemplate, "read_h15_template") == 0 ||
+         strcmp(_profile->readTemplate, "read_s6_template") == 0);
     const BOOL refreshVerifiedRestore =
         h12NativeReadCarrier || h15NativeReadCarrier;
     if (_readPrimeOnly) {

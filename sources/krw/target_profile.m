@@ -553,16 +553,11 @@ static const KRWTargetProfile kProfiles[] = {
         .identifier = "iphone15,4-24A5380h",
         .machine = "iPhone15,4",
         .build = "24A5380h",
-        .capabilities = KRWCapabilityBootKCRead |
-            KRWCapabilityBootKCWrite |
-            KRWCapabilityUnalignedBufferIO |
-            KRWCapabilityExactRelayRestore |
-            KRWCapabilityArbitraryMappedRead |
-            KRWCapabilityArbitraryMappedWrite |
-            KRWCapabilityCrossQwordIO |
-            KRWCapabilityCrossPageIO |
-            KRWCapabilityNeighborPreserving |
-            KRWCapabilityNoTargetZero |
+        .capabilities = KRWCapabilityBootKCRead | KRWCapabilityBootKCWrite |
+            KRWCapabilityUnalignedBufferIO | KRWCapabilityExactRelayRestore |
+            KRWCapabilityArbitraryMappedRead | KRWCapabilityArbitraryMappedWrite |
+            KRWCapabilityCrossQwordIO | KRWCapabilityCrossPageIO |
+            KRWCapabilityNeighborPreserving | KRWCapabilityNoTargetZero |
             KRWCapabilityPersistentLifecycle,
         .staticKernelBase = 0xfffffff00700c000ULL,
         .imageSize = 0x40b0000ULL,
@@ -583,35 +578,25 @@ static const KRWTargetProfile kProfiles[] = {
         .bulkReadAckDataBase = 0xfffffff00af3fac0ULL,
         .bulkReadAckFlavor = 5,
         .bulkReadAckCount = 12,
-        // The caller (0xfffffff008ae27b0) loads the auxiliary object from
-        // [ctx+0x2700] and the envelope from [ctx+0x2708] (ldr x0,[x19,#0x2700];
-        // ldr x1,[x19,#0x2708] at 0xfffffff008ae2a8c/0xfffffff008ae2a90), then
-        // reads the returned halves from +0x40/+0x44 of the envelope.  That is
-        // the same post-object {aux,envelope} pair H18 uses at 0x2710, here
-        // pinned 0x10 bytes lower.
         .readPostObjectLinkOffset = 0x2700,
         .readSinkLowPlane = 237,
         .readSinkHighPlane = 238,
         .hwxCPUSubtype = 6,
-        .readTemplate = "read_h15_template",
+        .readTemplate = "read_s6_template",
         .readTemplateSize = 65536,
-        .readTemplateSHA256 =
-            "51f58675461f9581c129241d1a24dd031802d291e31c96b8470df7eb5407ba9a",
+        .readTemplateSHA256 = "51f58675461f9581c129241d1a24dd031802d291e31c96b8470df7eb5407ba9a",
         .writeTemplate = "write_max_template",
         .writeTemplateSize = 81920,
-        .writeTemplateSHA256 =
-            "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
+        .writeTemplateSHA256 = "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
         .writeLowPlane = 93,
         .writeHighPlane = 94,
         .exactBindVectorOffset = 0x160,
         .exactWriteTemplate = "write_exact6_template",
         .exactWriteTemplateSize = 81920,
-        .exactWriteTemplateSHA256 =
-            "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
-        .zeroTemplate = "zero_h15_template",
+        .exactWriteTemplateSHA256 = "8c176a4379c7c7ad30558ba5452c3f1f573f7b3bb430ddff48ae14a08cc8b636",
+        .zeroTemplate = "zero_s6_template",
         .zeroTemplateSize = 65536,
-        .zeroTemplateSHA256 =
-            "033b23a9b4f4d9cca3fd2621b0ffca87e0aa706f16e91f66a9d2d991206ff931",
+        .zeroTemplateSHA256 = "033b23a9b4f4d9cca3fd2621b0ffca87e0aa706f16e91f66a9d2d991206ff931",
         .zeroMapCount = 1,
     },
 };

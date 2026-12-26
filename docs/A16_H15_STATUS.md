@@ -82,6 +82,45 @@ single-procedure projection (12 maps) is reachable. `h18g` is not a valid
 on-device target (`rc=22`, "Invalid target name"); valid `g` targets are
 `h15g/h16g/h14g`.
 
+## Precise carrier evidence (byte level)
+
+The shipped H16 carriers are three-section HWX64 images
+(`__runtime` / `__text` / `__const`); there is **no embedded IR or MIL
+payload** — only the compiler banner and the private source paths, e.g.
+`write_max_template.hwx`: `zin_ane_compiler v10.205.4`,
+`-i /Users/labrat/ipad-a17pro-research/artifacts/ane-h16-two-procedure/model.mil`.
+So the source graph cannot be recovered from the shipped binaries.
+
+`zero_template.hwx` and `read_template.hwx` (both H16, 65536 bytes) differ in
+**exactly 8 bytes**, and every one of them is a map-descriptor binding:
+
+| offset (file) | map | field | zero | read |
+|---|---|---|---|---|
+| `0x566c` | m01 | plane (`+0x64`) | 105 | 237 |
+| `0x56a4` | m01 | assignment (`+0x9c`) | `0x3cdb1328` | `0x38d341dc` |
+| `0x57a0` | m00 | plane (`+0x64`) | 106 | 238 |
+| `0x6270` | — | instruction immediate | `0000` | `dc10` |
+
+i.e. read and zero are the **same compiled graph re-bound to different ANE
+planes**; the `write_max`/`write_exact6` pair, by contrast, differs by 4157
+bytes and is a genuinely different (two-procedure) graph.
+
+### Why the public seed can only ever yield the zero primitive
+
+`KRWHWXResolveZeroMapLayout` (hwx_layout.m:890) accepts a graph iff it contains
+exactly `zeroMapCount` maps of type `0x00080002`/plane 105 and `0x00080001`/
+plane 106 with `additive==0`, one ordered shared group. The native H15 carrier
+built from the public seed **satisfies this** (verified), so it is a valid
+arch-8 zero carrier.
+
+`KRWHWXResolveGenericReadLayout` (hwx_layout.m:639) additionally requires a
+contiguous run of indexed ordinary maps *before* the sink pair (the `z00..z15`
+ladder, length ≥ `KRWHWXGenericReadPromotedMapCount`) plus an auxiliary
+procedure for the write path. The public seed graph is a 12-map add-chain
+(`t1,t0,m01,m00,a07..a00`) with no `z`-run and no auxiliary segment, so it can
+**never** resolve as a read or write carrier. Those two graphs exist only in the
+private `native-27-input-source/model.mil` and `ane-h16-two-procedure/model.mil`.
+
 ## What full A16 support requires
 
 1. An **arch-8 (H15) exploit carrier set** — read / write-max / exact-write /

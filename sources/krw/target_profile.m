@@ -553,12 +553,8 @@ static const KRWTargetProfile kProfiles[] = {
         .identifier = "iphone15,4-24A5380h",
         .machine = "iPhone15,4",
         .build = "24A5380h",
-        .capabilities = KRWCapabilityBootKCRead | KRWCapabilityBootKCWrite |
-            KRWCapabilityUnalignedBufferIO | KRWCapabilityExactRelayRestore |
-            KRWCapabilityArbitraryMappedRead | KRWCapabilityArbitraryMappedWrite |
-            KRWCapabilityCrossQwordIO | KRWCapabilityCrossPageIO |
-            KRWCapabilityNeighborPreserving | KRWCapabilityNoTargetZero |
-            KRWCapabilityPersistentLifecycle,
+        .capabilities = KRWCapabilityPersistentLifecycle |
+            KRWCapabilityArbitraryMappedRead,
         .staticKernelBase = 0xfffffff00700c000ULL,
         .imageSize = 0x40b0000ULL,
         .traceRingBase = 0xfffffff00b079070ULL,

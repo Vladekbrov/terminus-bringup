@@ -4,6 +4,8 @@
     "host_vm_info64_data_base": "0xfffffff00af3f920",
     "host_vm_info64_size": "0x1a0",
     "image_size": "0x40b0000",
+    "scratch_base": "0xfffffff00af7d000",
+    "scratch_size": "0x3000",
     "static_kernel_base": "0xfffffff00700c000",
     "text_exec_base": "0xfffffff00a354000",
     "text_exec_probe_size": "0x100000",
@@ -13,10 +15,51 @@
   "ane_interface": "com.apple.driver.AppleH11ANEInterface",
   "build": "24A5380h",
   "evidence": {
+    "ane_planar_immediate_caller": "0xfffffff008ae27b0",
+    "ane_planar_consumer": "0xfffffff008ae3ad0",
+    "ane_planar_consumer_callsite": "0xfffffff008ae2ab0",
+    "ane_planar_consumer_stack_frame_size": "0x250",
+    "ane_planar_helper": "0xfffffff008af96b4",
+    "ane_planar_helper_stack_frame_size": "0x2b0",
+    "ane_planar_output_stack_offset": "0xd0",
+    "ane_read_post_object_link_offset": "0x2700",
+    "ane_read_envelope_link_offset": "0x2708",
+    "ane_read_low_store": "0xfffffff008ae2cb4",
+    "ane_read_high_store": "0xfffffff008ae2cbc",
+    "ane_read_envelope_tail_load": "0xfffffff008ae2cc0",
+    "ane_read_result_register": "x26",
+    "ane_read_context_register": "x19",
+    "ane_read_result_envelope_offsets": [
+      "0x40",
+      "0x44",
+      "0x68"
+    ],
+    "ane_read_result_caller_offsets": [
+      "0x48",
+      "0x90",
+      "0xc1"
+    ],
+    "ane_read_context_caller_offset": "0x94",
+    "ane_write_max_umax_store": "0xfffffff008ae5558",
+    "ane_write_max_helper_saved_register": "x24",
+    "ane_write_max_helper_saved_register_offset": "0x270",
+    "ane_planar_result_planes": [
+      237,
+      238
+    ],
+    "ane_planar_context_planes": [
+      251,
+      252
+    ],
+    "write_max_sink_planes": [
+      93,
+      94
+    ],
     "graphics_data_base": "0xfffffff00b074648",
     "graphics_data_size": "0x1ca48",
     "host_stats_signature": "0xfffffff00a3a9a20",
     "host_stats_variant": "umull",
+    "scratch_derivation": "final page-aligned 0x3000 bytes of the kernel __DATA tail",
     "trace_counter_offset": "0x1ca28",
     "trace_ring_offset": "0x4a28"
   },

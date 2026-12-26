@@ -534,11 +534,22 @@ static const KRWTargetProfile kProfiles[] = {
         // carriers are native H15 (HWX cpusubtype 6) built from the
         // on-device ANECompiler (zin_ane_compiler v10.23.3) 27-input wide
         // compile; the write carriers remain the shared H16 files
-        // (subtype 7) and have not been compiled for H15.  Nothing on this
-        // row is runtime validated yet:
-        // the scratch window, the read-sink planes and the write carriers
-        // are still unproven; with the sink planes unpinned, loadTemplates:
-        // rejects the entry before the transport starts.
+        // (subtype 7) and have not been compiled for H15.  Derived statically
+        // from the exact AppleH11ANEInterface (10.15.4, sha256 above):
+        //   * read sink: the caller (0xfffffff008ae27b0) stores the returned
+        //     halves through saved x26 (str w9,[x26,#0x48] at
+        //     0xfffffff008ae2cb4 and str w9,[x26,#0x90] at
+        //     0xfffffff008ae2cbc); in the 0x250 consumer frame x26 sits at
+        //     outer SP+0x200, i.e. inner SP+0x4b0 -> planes 237/238 (the
+        //     24A446 H18 pair; 24B156's x27 lands at 0x1f8 = 235/236).
+        //     Context x19 stays at outer SP+0x238 -> 251/252.
+        //   * write-max umax store 0xfffffff008ae5558 (consumer x24): the
+        //     planar helper (0xfffffff008af96b4, frame 0x2b0) saves the
+        //     caller's x24 at inner SP+0x270 -> planes 93/94.
+        //   * scratch = final page-aligned 0x3000 bytes of the kernel __DATA
+        //     tail (0xfffffff00af7d000..0xfffffff00af80000).
+        // Nothing on this row is runtime validated yet: the scratch window,
+        // the read-sink planes and the write carriers are still unproven.
         .identifier = "iphone15,4-24A5380h",
         .machine = "iPhone15,4",
         .build = "24A5380h",
@@ -547,16 +558,22 @@ static const KRWTargetProfile kProfiles[] = {
         .imageSize = 0x40b0000ULL,
         .traceRingBase = 0xfffffff00b079070ULL,
         .traceRingCounter = 0xfffffff00b091070ULL,
-        .scratchBase = 0,
-        .scratchSize = 0,
+        .scratchBase = 0xfffffff00af7d000ULL,
+        .scratchSize = 0x3000ULL,
         .textExecBase = 0xfffffff00a354000ULL,
         .textExecProbeSize = 0x100000ULL,
         .hostVMInfo64ControlBase = 0xfffffff00aeb0130ULL,
         .hostVMInfo64DataBase = 0xfffffff00af3f920ULL,
         .hostVMInfo64Size = 0x1a0,
-        .readPostObjectLinkOffset = 0,
-        .readSinkLowPlane = 0,
-        .readSinkHighPlane = 0,
+        // The caller (0xfffffff008ae27b0) loads the auxiliary object from
+        // [ctx+0x2700] and the envelope from [ctx+0x2708] (ldr x0,[x19,#0x2700];
+        // ldr x1,[x19,#0x2708] at 0xfffffff008ae2a8c/0xfffffff008ae2a90), then
+        // reads the returned halves from +0x40/+0x44 of the envelope.  That is
+        // the same post-object {aux,envelope} pair H18 uses at 0x2710, here
+        // pinned 0x10 bytes lower.
+        .readPostObjectLinkOffset = 0x2700,
+        .readSinkLowPlane = 237,
+        .readSinkHighPlane = 238,
         .hwxCPUSubtype = 6,
         .readTemplate = "read_h15_template",
         .readTemplateSize = 65536,
@@ -566,9 +583,9 @@ static const KRWTargetProfile kProfiles[] = {
         .writeTemplateSize = 81920,
         .writeTemplateSHA256 =
             "e42142a4703dc6f575eda8ce3b3044a77a4b35b51b22a731455c3585d188e280",
-        .writeLowPlane = 0,
-        .writeHighPlane = 0,
-        .exactBindVectorOffset = 0,
+        .writeLowPlane = 93,
+        .writeHighPlane = 94,
+        .exactBindVectorOffset = 0x160,
         .exactWriteTemplate = "write_exact6_template",
         .exactWriteTemplateSize = 81920,
         .exactWriteTemplateSHA256 =

@@ -1,4 +1,4 @@
-﻿{
+{
   "addresses": {
     "host_vm_info64_control_base": "0xfffffff00aeb0130",
     "host_vm_info64_data_base": "0xfffffff00af3f920",
@@ -86,7 +86,7 @@
     },
     {
       "name": "zero_h15_template",
-      "sha256": "155a4430412260ddb84ece4d4c80e2aafd2623e87156e67d20077840167ac13d",
+      "sha256": "033b23a9b4f4d9cca3fd2621b0ffca87e0aa706f16e91f66a9d2d991206ff931",
       "size": 65536
     }
   ],

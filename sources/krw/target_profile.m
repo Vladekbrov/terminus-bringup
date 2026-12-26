@@ -568,13 +568,21 @@ static const KRWTargetProfile kProfiles[] = {
         .imageSize = 0x40b0000ULL,
         .traceRingBase = 0xfffffff00b079070ULL,
         .traceRingCounter = 0xfffffff00b091070ULL,
-        .scratchBase = 0xfffffff00af7d000ULL,
+        .scratchBase = 0xfffffff00b08e070ULL,
         .scratchSize = 0x3000ULL,
         .textExecBase = 0xfffffff00a354000ULL,
         .textExecProbeSize = 0x100000ULL,
         .hostVMInfo64ControlBase = 0xfffffff00aeb0130ULL,
         .hostVMInfo64DataBase = 0xfffffff00af3f920ULL,
         .hostVMInfo64Size = 0x1a0,
+        .bulkReadControlBase = 0xfffffff00aeb0220ULL,
+        .bulkReadDataBase = 0xfffffff00af3fbbcULL,
+        .bulkReadFlavor = 3,
+        .bulkReadCount = 4,
+        .bulkReadAckControlBase = 0xfffffff00aeb0158ULL,
+        .bulkReadAckDataBase = 0xfffffff00af3fac0ULL,
+        .bulkReadAckFlavor = 5,
+        .bulkReadAckCount = 12,
         // The caller (0xfffffff008ae27b0) loads the auxiliary object from
         // [ctx+0x2700] and the envelope from [ctx+0x2708] (ldr x0,[x19,#0x2700];
         // ldr x1,[x19,#0x2708] at 0xfffffff008ae2a8c/0xfffffff008ae2a90), then
@@ -603,7 +611,7 @@ static const KRWTargetProfile kProfiles[] = {
         .zeroTemplate = "zero_h15_template",
         .zeroTemplateSize = 65536,
         .zeroTemplateSHA256 =
-            "0c7f0dd9a23699febd778421a8750d030915c289b51d63f0f651b9effbfddd07",
+            "033b23a9b4f4d9cca3fd2621b0ffca87e0aa706f16e91f66a9d2d991206ff931",
         .zeroMapCount = 1,
     },
 };

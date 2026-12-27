@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build-lara:
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - name: Checkout patched lara-f2 fork

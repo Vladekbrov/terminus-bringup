@@ -1,0 +1,64 @@
+name: build-lara-beta-patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-lara:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - name: Checkout patched lara-f2 fork
+        uses: actions/checkout@v4
+        with:
+          repository: Vladekbrov/lara-f2
+          ref: main
+          path: lara-f2
+          persist-credentials: false
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios || true
+
+      - name: Install ldid
+        run: |
+          command -v ldid || brew install ldid
+
+      - name: Build lara-f2 unsigned IPA
+        working-directory: lara-f2
+        run: |
+          set -euo pipefail
+          rm -rf build
+          mkdir -p build
+          xcodebuild \
+            -project lara.xcodeproj \
+            -scheme lara \
+            -configuration Debug \
+            -sdk iphoneos \
+            -arch arm64e \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="Config/lara.entitlements" \
+            archive \
+            -archivePath "$PWD/build/lara.xcarchive"
+          APP_PATH="$PWD/build/lara.xcarchive/Products/Applications/lara.app"
+          test -d "$APP_PATH"
+          rm -rf "$PWD/build/Payload"
+          mkdir -p "$PWD/build/Payload"
+          cp -R "$APP_PATH" "$PWD/build/Payload/"
+          plutil -replace UIFileSharingEnabled -bool YES "$PWD/build/Payload/lara.app/Info.plist"
+          ldid -SConfig/lara.entitlements "$PWD/build/Payload/lara.app/lara"
+          (cd "$PWD/build" && /usr/bin/zip -qry lara.ipa Payload)
+          ls -lh "$PWD/build/lara.ipa"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: lara-beta-patch-ipa
+          path: lara-f2/build/lara.ipa
+          if-no-files-found: error
